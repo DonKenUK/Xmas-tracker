@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Christmas Gift Tracker</title>
+<style>
+/* ===== 1. BASE ===== */
+:root{--bg:#f5f6fa;--card:#fff;--ink:#182033;--muted:#687287;--line:#e6e9f0;--red:#c8324b;--green:#167653;--shadow:0 8px 28px #17213b0c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+button{font:inherit;border:0;border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:650}
+.white{background:#fff;color:#84263a}.ghost{background:#ffffff20;color:#fff;border:1px solid #ffffff50}
+.primary{background:#a52a40;color:#fff}.soft{background:#f2f4f8;color:#333d50}.danger{background:#fff0f0;color:#a62935}
+.tiny{font-size:12px;padding:6px 9px;border-radius:8px}
+.input{width:100%;border:1px solid #d9deea;border-radius:9px;padding:9px 10px;font:inherit;background:#fff;color:var(--ink)}
+label{font-size:12px;color:var(--muted);font-weight:700;display:block;margin:0 0 5px}
+.field{margin-bottom:10px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.full{grid-column:1/-1}
+.muted{color:var(--muted);font-size:13px}.ok{color:var(--green)}.over{color:#bc3540}
+.note{font-size:12px;color:var(--muted);background:#f7f8fb;padding:11px;border-radius:10px;margin-top:12px}
+.empty{text-align:center;padding:20px;color:var(--muted)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#182033;color:#fff;border-radius:10px;padding:10px 16px;opacity:0;pointer-events:none;transition:.2s;z-index:9}
+.toast.show{opacity:1}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:5px 0 20px}
+
+/* ===== 2. HEADER + TABS ===== */
+header{background:linear-gradient(120deg,#7f1d32,#bd3447 62%,#db6870);color:#fff;padding:26px max(22px,calc((100vw - 1180px)/2)) 22px}
+header .top{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;flex-wrap:wrap}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.1;margin:0 0 6px}
+#syncStatus{font-size:12px;color:#ffe9ed;margin:0}
+.actions{display:flex;gap:9px;flex-wrap:wrap;align-items:flex-start}
+.savebox{display:flex;flex-direction:column;gap:5px}
+.savebox .save{background:#fff;color:#84263a;border:2px solid #fff}
+.savebox .refresh{background:#7f1d32;color:#ffe9ed;font-size:12px;padding:6px 10px}
+.tabs{position:sticky;top:0;z-index:5;display:flex;gap:6px;background:#fff;border-bottom:1px solid var(--line);padding:8px max(18px,calc((100vw - 1180px)/2))}
+.tabs button{flex:1;max-width:260px;background:#f2f4f8;color:#333d50}
+.tabs button.on{background:#a52a40;color:#fff}
+
+/* ===== 3. PAGE LAYOUT ===== */
+.wrap{max-width:1180px;margin:20px auto;padding:0 18px 50px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:20px}
+.stat,.card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.stat{padding:16px 18px}.stat small{display:block;color:var(--muted);font-weight:650;margin-bottom:5px}.stat strong{font-size:24px}
+.stat .sub{font-size:12px;color:var(--muted);margin-top:4px}
+.bar,.progress{height:6px;background:#edf0f5;border-radius:8px;margin-top:8px;overflow:hidden}
+.bar i,.progress i{display:block;height:100%;background:#31a47c}.bar.warn i{background:#db9a35}.progress i.overfill{background:#d84a52}
+.layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(290px,.8fr);gap:18px;align-items:start}
+.card{padding:19px;margin-bottom:17px}
+.card h2{margin:0;font-size:19px}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+
+/* ===== 4. PURCHASED & PLANNED ===== */
+.family-block{border:1px solid var(--line);border-left:5px solid var(--fam);border-radius:14px;padding:12px;margin-bottom:11px;background:linear-gradient(90deg,var(--tint),#fff 65%)}
+.family-heading{background:var(--tint);border-radius:9px;padding:8px 11px;margin-bottom:10px}
+.family-heading h3{margin:0;font-size:16px;color:var(--fam)}.family-heading small{color:var(--muted);font-size:12px}
+.person{background:#fff;border:1px solid var(--line);border-radius:13px;padding:13px;margin-bottom:9px}
+.person-top{display:flex;justify-content:space-between;gap:10px}.person h3{margin:0;font-size:16px}
+.person-actions{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.left{font-size:12px;font-weight:700;margin-top:8px}.spent{font-weight:750}
+.giftlist{margin-top:9px;border-top:1px solid var(--line)}
+.giftrow{display:grid;grid-template-columns:minmax(0,1fr) auto 70px auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #f0f1f5;font-size:13px}
+.gname{font-weight:650;overflow-wrap:anywhere}.amount{font-weight:700;text-align:right;white-space:nowrap}
+.gbtns{display:flex;gap:4px}.del{background:none;color:#9aa1af;font-size:17px;padding:1px 7px}
+.detail{background:#f7f8fb;border-radius:10px;padding:10px;margin:2px 0 8px;display:grid;gap:8px}
+.detail a{font-size:12px;color:#3b75b8}
+.lozenge{appearance:none;-webkit-appearance:none;border:0;border-radius:999px;padding:5px 24px 5px 11px;font:700 12px system-ui;cursor:pointer;
+ background:no-repeat right 9px center/9px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Cpath d='m2 3.5 3 3 3-3' fill='none' stroke='%234b5563' stroke-width='1.5'/%3E%3C/svg%3E")}
+.s-planned{background-color:#e5e7eb;color:#4b5563}.s-ordered{background-color:#ffedd5;color:#9a4c00}
+.s-received{background-color:#dcfce7;color:#166534}.s-wrapped{background-color:#fce7f3;color:#a21caf}
+.group{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:9px 0;gap:10px}
+.group:last-child{border:0}.group small{display:block;color:var(--muted)}.group .right{text-align:right}
+.family-rose{--fam:#c43d56;--tint:#fff1f3}.family-orange{--fam:#cb6b24;--tint:#fff5e9}.family-gold{--fam:#a87a08;--tint:#fff9df}
+.family-green{--fam:#218360;--tint:#eaf8f0}.family-blue{--fam:#3b75b8;--tint:#edf5ff}.family-violet{--fam:#7852a0;--tint:#f4effb}.family-slate{--fam:#667085;--tint:#f1f3f6}
+
+.pname{display:inline-block;padding:2px 11px;border-radius:999px;background:#f2f4f8}
+.person.sorted{border-color:#7cc9a0;background:#f3fbf6}.person.sorted .pname{background:#c9f0d9;color:#166534}
+.sortbtn{margin-left:auto;background:#d9f5e3;color:#166534}.sortbtn.on{background:#31a47c;color:#fff}
+.fh{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;border:0;cursor:pointer;font-weight:400;color:inherit;margin-bottom:6px}
+/* ===== 5. WISH LISTS ===== */
+.wsec{background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden}
+.whead{width:100%;display:flex;justify-content:space-between;align-items:center;background:#fff;color:var(--ink);border-radius:0;font-size:16px;padding:13px 15px}
+.whead small{color:var(--muted);font-weight:500}
+.wbody{padding:4px 15px 14px}
+.wgroup>.whead{background:var(--tint);color:var(--fam)}
+.wrow{display:grid;grid-template-columns:minmax(0,1fr) auto 84px auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #f0f1f5}
+.wrow.bought .wname{color:#a0a6b3}.wname{overflow-wrap:anywhere}
+.wrow .price{padding:6px 7px}
+.wextra{padding:0 0 8px;font-size:12px}
+.addwish{display:flex;gap:8px;margin-top:10px}
+.buyer{color:#fff;background-color:#9aa1af}
+.b-0{background-color:#2f7fc1}.b-1{background-color:#2a9d8f}.b-2{background-color:#c0508a}.b-3{background-color:#d98a1f}
+.b-4{background-color:#7a5bc0}.b-5{background-color:#5c8a2e}.b-6{background-color:#182033;font-weight:900;letter-spacing:.5px}
+.buyer.none{background-color:#eef0f4;color:#687287}
+.g-avail{background-color:#eef0f4;color:#687287}.g-we{background-color:#6b7280;color:#fff}.g-others{background-color:#a0a6b3;color:#fff}
+.wtools{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+
+/* ===== 6. RESPONSIVE / MOBILE (class .is-mobile set by JS) ===== */
+@media(max-width:820px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){.wrap{padding:0 12px 35px}header{padding:20px 16px}.card{padding:14px}.formgrid{grid-template-columns:1fr}}
+.is-mobile .layout{display:flex;flex-direction:column}.is-mobile .stats{grid-template-columns:repeat(2,1fr);gap:8px}
+.is-mobile button,.is-mobile .input,.is-mobile select{min-height:42px}
+.is-mobile .input,.is-mobile select,.is-mobile textarea{font-size:16px} /* stops iOS auto-zoom */
+.is-mobile .giftrow,.is-mobile .wrow{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n p" "s b";row-gap:6px}
+.is-mobile .giftrow>.gname,.is-mobile .wrow>.wname{grid-area:n}
+.is-mobile .giftrow>.amount{grid-area:p}.is-mobile .wrow>.price{grid-area:p;width:90px}
+.is-mobile .giftrow>.lozenge,.is-mobile .wrow>.lozenge{grid-area:s;justify-self:start;min-height:38px}
+.is-mobile .giftrow>.gbtns,.is-mobile .wrow>.gbtns{grid-area:b;justify-self:end}
+.is-mobile .tabs{padding:8px 12px}.is-mobile .tabs button{max-width:none}
+</style></head><body>
+
+<header><div class="top">
+ <div><h1>Christmas gift tracker 🎁</h1><p id="syncStatus">Connecting to shared tracker</p></div>
+ <div class="actions">
+  <button class="ghost" id="exportBtn">Export backup</button>
+  <button class="white" id="importBtn">Import backup</button><input hidden type="file" id="importFile" accept="application/json">
+  <div class="savebox"><button class="save" id="saveBtn">SAVE CHANGES</button><button class="refresh" id="refreshBtn">↻ Force refresh for everyone</button></div>
+ </div>
+</div></header>
+<nav class="tabs"><button data-tab="pp">Purchased &amp; Planned</button><button data-tab="wl">Wish Lists</button></nav>
+
+<main class="wrap">
+<div id="page-pp">
+ <section class="stats" id="stats"></section>
+ <div class="layout">
+  <div>
+   <section class="card"><div class="card-head"><h2>Purchased &amp; Planned</h2><span style="display:flex;gap:6px"><button class="soft" id="restoreBtn" hidden>↩ Restore person</button><button class="primary" id="addPersonBtn">＋ Add person</button></span></div><div id="people"></div></section>
+  </div>
+  <aside>
+   <section class="card"><div class="card-head"><div><h2>Add a gift</h2><div class="muted">Record a purchase against a person</div></div></div>
+    <form id="giftForm">
+     <div class="field"><label for="giftPerson">FOR</label><select class="input" id="giftPerson" required></select></div>
+     <div class="field"><label for="giftName">GIFT</label><input class="input" id="giftName" required placeholder="e.g. Book, board game"></div>
+     <div class="formgrid">
+      <div class="field"><label for="giftCost">COST (£)</label><input class="input" id="giftCost" type="number" min="0" step="0.01" required placeholder="0.00"></div>
+      <div class="field"><label for="giftStatus">STATUS</label><select class="input" id="giftStatus"></select></div>
+      <div class="field full"><label for="giftDetails">ITEM DETAILS</label><textarea class="input" id="giftDetails" rows="2" placeholder="Size, colour, order no…"></textarea></div>
+      <div class="field full"><label for="giftLink">WEB LINK</label><input class="input" id="giftLink" placeholder="https://…"></div>
+      <div class="field full"><label for="giftTracking">TRACKING NUMBER</label><input class="input" id="giftTracking"></div>
+     </div>
+     <button class="primary" style="width:100%">Add gift</button>
+    </form>
+    <div class="note">Changes sync across browsers through Netlify. Export a backup whenever you want a separate copy.</div></section>
+   <section class="card"><div class="card-head"><div><h2>Family budgets</h2><div class="muted">Shared budget groups</div></div></div><div id="groups"></div>
+    <div class="note">Family totals are shown separately from person budgets, as these can overlap.</div></section>
+  </aside>
+ </div>
+</div>
+<div id="page-wl" hidden><div id="wishes"></div></div>
+<footer>Christmas Gift Tracker · Synced through Netlify</footer>
+</main>
+<input hidden type="file" id="wishFile" accept=".txt,.csv,text/plain,text/csv">
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===== 1. CONSTANTS ===== */
+const API = '/.netlify/functions/data', LS_KEY = 'christmas-gift-tracker-v1', LS_TAB = 'gift-tracker-tab', LS_DIRTY = 'gift-tracker-unsynced';   // DIRTY = local changes not yet confirmed saved to Netlify
+const STATUSES = ['Planned', 'Ordered', 'Received', 'Wrapped'];
+const BUYERS = ['P&S', 'J&K', 'Kay', 'J&C', 'H&S', 'C&K', 'US'];       // wish-list lozenge for the 5 immediate family
+const FAMILIES = [
+  { name: 'My family', color: 'rose',   members: ['Zoe', 'Alex', 'Jamie', 'Fiona', 'Duncan'] },
+  { name: 'Cooks',     color: 'orange', members: ['Peter', 'Shiela'] },
+  { name: 'Cooks Jnr', color: 'gold',   members: ['Jon', 'Claire', 'Ben', 'Sophie'] },
+  { name: 'Stewarts',  color: 'green',  members: ['Hannah', 'Simon', 'Ella', 'Mia'] },
+  { name: 'Woolmers',  color: 'blue',   members: ['John', 'Kathy'] },
+  { name: 'Mills',     color: 'violet', members: ['Evan', 'Riley'] },
+  { name: 'Other',     color: 'slate',  members: ['Kay', 'Marnie'] }
+];
+const PARTNER = { Fiona: 'Duncan', Duncan: 'Fiona' };                  // each parent's wish list uses the OTHER parent's name instead of 'US'
+const OPEN_BY_DEFAULT = ['zoe', 'alex', 'jamie'];                      // wish lists shown by default (Duncan/Fiona hidden)
+const ALIASES = { 'Zoë': 'Zoe', 'Peter (Birthday)': 'Peter', 'Stella': 'Shiela', 'Clara': 'Claire', 'Clara (Family)': 'Claire', 'Marie': 'Marnie' };
+const SEED_BUDGETS = { Zoe: 66, Alex: 200, Jamie: 200, Fiona: 6, Duncan: 6, Peter: 66, Shiela: 36, Jon: 30, Claire: 30, Ben: 30, Sophie: 30,
+  Hannah: 30, Simon: 30, Ella: 30, Mia: 30, John: 6, Kathy: 0, Evan: 30, Riley: 30, Kay: 20, Marnie: 20 };
+const SEED_GIFTS = { Alex: [{ name: 'Gifts already bought (source total)', cost: 210, status: 'Ordered' }], Marnie: [{ name: 'Book token', cost: 25, status: 'Ordered' }] };
+
+/* ===== 2. STATE + HELPERS ===== */
+let data, bootRefresh = 0, writeQueue = Promise.resolve();
+const UI = { tab: localStorage.getItem(LS_TAB) || 'pp', open: new Map() };   // open: collapsible key -> boolean
+const $ = id => document.getElementById(id);
+const money = n => new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' }).format(Number(n) || 0);
+// Spend for a person. Duncan/Fiona (secret): only a running total of THEIR wish-list items tagged with the partner's name; no gift list is ever shown.
+const total = p => PARTNER[p.name] ? p.wishes.filter(w => w.by === PARTNER[p.name]).reduce((a, w) => a + Number(w.price || 0), 0) : p.gifts.reduce((a, g) => a + Number(g.cost || 0), 0);
+const buyersFor = p => BUYERS.map(b => b === 'US' && PARTNER[p.name] ? PARTNER[p.name] : b);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => crypto.randomUUID();
+const url = u => /^https?:\/\//i.test(u) ? u : 'https://' + u;
+const isOpen = (k, def) => UI.open.has(k) ? UI.open.get(k) : !!def;
+const person = id => data.people.find(p => p.id === id);
+const isFamily = p => p.family === 'My family';
+const toast = s => { $('toast').textContent = s; $('toast').classList.add('show'); setTimeout(() => $('toast').classList.remove('show'), 1900) };
+const setSync = m => { $('syncStatus').textContent = m };
+const cleanGift = g => ({ id: g.id || uid(), name: g.name || '', cost: Number(g.cost) || 0, status: STATUSES.includes(g.status) ? g.status : (g.status === 'Bought' ? 'Ordered' : 'Planned'),
+  details: g.details || '', link: g.link || '', tracking: g.tracking || '' });   // note: old 'date' field is dropped
+const mkPerson = (name, family) => ({ id: name.toLowerCase(), name, family, budget: SEED_BUDGETS[name] ?? 30, gifts: (SEED_GIFTS[name] || []).map(cleanGift), wishes: [] });
+
+/* ===== 3. DATA NORMALISATION (runs after every load/import) ===== */
+function normalize() {
+  data.removed = data.removed || [];
+  const gone = new Set(data.removed.map(p => p.name)), configured = data.familySchema === 1, oldGroups = data.groups || [], byName = new Map();
+  const known = new Set(FAMILIES.flatMap(f => f.members));
+  for (const p of data.people || []) {
+    const name = ALIASES[p.name] || p.name;
+    if (!known.has(name) && !configured) continue;
+    const dup = byName.get(name);
+    if (dup) { dup.gifts.push(...(p.gifts || []).map(cleanGift)); if (!dup.budget && p.budget) dup.budget = Number(p.budget); continue }
+    const fam = FAMILIES.find(f => f.members.includes(name));
+    byName.set(name, { ...p, name, gifts: (p.gifts || []).map(cleanGift), wishes: (p.wishes || []).map(w => w.by === 'bought' ? { ...w, by: 'we' } : w.by === 'US' && PARTNER[name] ? { ...w, by: PARTNER[name] } : w), family: fam ? fam.name : (p.family || 'Other') });
+  }
+  for (const n of known) if (!byName.has(n) && !gone.has(n)) byName.set(n, mkPerson(n, FAMILIES.find(f => f.members.includes(n)).name));
+  const ordered = FAMILIES.flatMap(f => f.members.map(n => byName.get(n)));
+  data.people = [...ordered.filter(Boolean), ...[...byName.values()].filter(p => !known.has(p.name))];
+  data.groups = FAMILIES.map(f => {
+    const prior = oldGroups.find(g => g.name === f.name), members = data.people.filter(p => p.family === f.name);
+    return { name: f.name, budget: configured && prior ? Number(prior.budget) : members.reduce((s, p) => s + Number(p.budget || 0), 0), members: members.map(p => p.id) };
+  });
+  data.familySchema = 1; data.refresh = data.refresh || 0;
+}
+
+/* ===== 4. DEVICE DETECTION ===== */
+const mq = matchMedia('(max-width: 720px), (pointer: coarse) and (max-width: 900px)'), mobileUA = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+const setDevice = () => document.documentElement.classList.toggle('is-mobile', mobileUA || mq.matches);
+setDevice(); mq.addEventListener?.('change', setDevice);
+
+/* ===== 5. SAVE + SYNC ===== */
+function save(rerender = true) {
+  localStorage.setItem(LS_KEY, JSON.stringify(data)); localStorage.setItem(LS_DIRTY, '1');
+  if (rerender) render();
+  setSync('Saving to shared tracker…');
+  writeQueue = writeQueue.then(async () => {
+    const r = await fetch(API, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    localStorage.removeItem(LS_DIRTY); setSync('Synced to Netlify');
+  }).catch(err => { console.error('Sync failed', err); setSync(`Could not sync (${err.message}). Check your connection, then press SAVE CHANGES.`) });
+  return writeQueue;
+}
+async function initializeSharedData() {
+  try {
+    setSync('Loading shared tracker…');
+    const r = await fetch(API, { cache: 'no-store' });
+    if (!r.ok) throw new Error('Load failed');
+    const res = await r.json(), unsynced = !!localStorage.getItem(LS_DIRTY) && data.people?.length;   // unsynced local edits win over the server copy
+    const migrate = unsynced || !res.data || res.data.familySchema !== 1 || !res.data.people?.some(p => p.wishes);
+    if (!unsynced && res.data) data = res.data;
+    normalize(); bootRefresh = data.refresh;
+    if (migrate) await save(false);
+    render(); setSync('Synced to Netlify');
+  } catch { normalize(); bootRefresh = data.refresh; render(); setSync('Unable to connect. Changes stay in this browser until connection is restored.') }
+}
+async function checkForRefresh() {            // reloads this device if someone pressed "Force refresh"
+  try {
+    await writeQueue;
+    const r = await fetch(API, { cache: 'no-store' }), res = await r.json();
+    if (res.data && (res.data.refresh || 0) !== bootRefresh) location.reload();
+  } catch { /* offline: try again next time */ }
+}
+setInterval(checkForRefresh, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForRefresh() });
+
+/* ===== 6. RENDER: SHARED PIECES ===== */
+const options = (list, sel) => list.map(o => `<option${o === sel ? ' selected' : ''}>${esc(o)}</option>`).join('');
+const statusSelect = (p, g) => `<select class="lozenge s-${g.status.toLowerCase()}" data-gs="${p.id}|${g.id}">${options(STATUSES, g.status)}</select>`;
+
+function giftRow(p, g) {
+  const k = 'g' + g.id, open = isOpen(k, false), f = x => `data-gf="${p.id}|${g.id}|${x}"`;
+  return `<div class="giftrow"><span class="gname">${esc(g.name)}</span>${statusSelect(p, g)}<span class="amount">${money(g.cost)}</span>
+   <span class="gbtns"><button class="soft tiny" data-tog="${k}">${open ? 'Less ▴' : 'More ▾'}</button><button class="del" title="Delete gift" data-del-gift="${p.id}|${g.id}">×</button></span></div>
+   ${open ? `<div class="detail">
+     <div><label>ITEM DETAILS</label><textarea class="input" rows="2" ${f('details')}>${esc(g.details)}</textarea></div>
+     <div><label>WEB LINK ${g.link ? `· <a href="${esc(url(g.link))}" target="_blank" rel="noopener">Open ↗</a>` : ''}</label><input class="input" value="${esc(g.link)}" ${f('link')}></div>
+     <div><label>TRACKING NUMBER</label><input class="input" value="${esc(g.tracking)}" ${f('tracking')}></div></div>` : ''}`;
+}
+
+/* ===== 7. RENDER: PURCHASED & PLANNED TAB ===== */
+function renderStats() {
+  const spent = data.people.reduce((a, p) => a + total(p), 0), budget = data.people.reduce((a, p) => a + Number(p.budget || 0), 0);
+  const left = budget - spent, items = data.people.reduce((a, p) => a + (PARTNER[p.name] ? 0 : p.gifts.length), 0), pct = budget ? Math.min(100, spent / budget * 100) : 0;
+  $('stats').innerHTML = `
+   <div class="stat"><small>SPENT ON PEOPLE</small><strong>${money(spent)}</strong><div class="sub">${items} recorded ${items === 1 ? 'gift' : 'gifts'}</div></div>
+   <div class="stat"><small>PEOPLE’S BUDGET</small><strong>${money(budget)}</strong><div class="bar ${left < 0 ? 'warn' : ''}"><i style="width:${pct}%"></i></div></div>
+   <div class="stat"><small>LEFT TO SPEND</small><strong class="${left < 0 ? 'over' : 'ok'}">${money(left)}</strong><div class="sub">Across individual budgets</div></div>
+   <div class="stat"><small>RECIPIENTS</small><strong>${data.people.length}</strong><div class="sub">Set or change budgets anytime</div></div>`;
+}
+function personCard(p) {
+  const secret = PARTNER[p.name], spent = total(p), left = Number(p.budget || 0) - spent, pct = p.budget ? Math.min(100, spent / p.budget * 100) : 0;
+  return `<article class="person${p.sorted ? ' sorted' : ''}"><div class="person-top"><div><h3><span class="pname">${p.sorted ? '✓ ' : ''}${esc(p.name)}</span></h3><div class="muted">Budget ${money(p.budget)}</div></div>
+   <div class="spent">${money(spent)}${secret ? '<div class="muted" style="font-weight:500">running total</div>' : ''}</div></div>
+   <div class="left ${left < 0 ? 'over' : 'ok'}">${left < 0 ? money(-left) + ' over budget' : money(left) + ' left'}</div>
+   <div class="progress"><i class="${left < 0 ? 'overfill' : ''}" style="width:${pct}%"></i></div>
+   ${!secret && p.gifts.length ? `<div class="giftlist">${p.gifts.map(g => giftRow(p, g)).join('')}</div>` : ''}
+   <div class="person-actions"><button class="soft tiny" data-edit-person="${p.id}">Edit budget</button>${secret ? '' : `<button class="soft tiny" data-quick-gift="${p.id}">＋ Gift</button>`}
+    <button class="danger tiny" data-del-person="${p.id}">Remove person</button><button class="sortbtn tiny${p.sorted ? ' on' : ''}" data-sorted="${p.id}">${p.sorted ? '✓ Sorted' : 'Sorted'}</button></div></article>`;
+}
+function renderPeople() {
+  $('people').innerHTML = FAMILIES.map(f => {
+    const members = data.people.filter(p => p.family === f.name), g = data.groups.find(x => x.name === f.name), k = 'f' + f.name, open = isOpen(k, true);
+    const spent = members.reduce((s, p) => s + total(p), 0), budget = Number(g?.budget || 0), sorted = members.filter(p => p.sorted).length;
+    const sp = members.length ? Math.round(sorted / members.length * 100) : 0, mp = budget ? Math.round(spent / budget * 100) : 0;
+    return `<section class="family-block family-${f.color}"><button class="family-heading fh" data-tog="${k}" data-def="1"><span><h3>${esc(f.name)}</h3>
+     <small>${sorted}/${members.length} sorted (${sp}%) · ${money(spent)} of ${money(budget)} (${mp}%)${spent > budget ? ' · <span class="over">over</span>' : ''}</small></span><span>${open ? '▴' : '▾'}</span></button>
+     <div class="progress" style="margin:0 0 10px"><i style="width:${sp}%"></i></div>${open ? members.map(personCard).join('') : ''}</section>`;
+  }).join('');
+}
+function renderSidebarAndLists() {
+  const who = data.people.filter(p => !PARTNER[p.name]).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join(''), old = $('giftPerson').value;
+  $('giftPerson').innerHTML = who; if (person(old)) $('giftPerson').value = old;
+  $('groups').innerHTML = FAMILIES.map(f => {
+    const g = data.groups.find(x => x.name === f.name), spent = data.people.filter(p => p.family === f.name).reduce((n, p) => n + total(p), 0);
+    return `<div class="group family-${f.color}" style="border-left:4px solid var(--fam);padding-left:9px"><div><b>${esc(f.name)}</b><small>${money(spent)} spent · ${money(Number(g?.budget || 0) - spent)} left</small></div>
+     <div class="right"><b>${money(g?.budget || 0)}</b><br><button class="soft tiny" data-edit-family="${esc(f.name)}">Edit budget</button></div></div>`;
+  }).join('');
+}
+
+/* ===== 8. RENDER: WISH LISTS TAB ===== */
+function buyerSelect(p, w) {
+  const d = `data-wf="${p.id}|${w.id}|by"`;
+  if (isFamily(p)) {
+    const list = buyersFor(p), i = list.indexOf(w.by);
+    return `<select class="lozenge buyer ${i < 0 ? 'none' : 'b-' + i}" ${d}><option value="">Not bought</option>${list.map(b => `<option${b === w.by ? ' selected' : ''}>${b}</option>`).join('')}</select>`;
+  }
+  return `<select class="lozenge ${w.by ? 'g-' + w.by : 'g-avail'}" ${d}><option value="">Available</option><option value="we"${w.by === 'we' ? ' selected' : ''}>We bought</option><option value="others"${w.by === 'others' ? ' selected' : ''}>Others bought</option></select>`;
+}
+function wishRow(p, w) {
+  const k = 'w' + w.id, open = isOpen(k, false), f = x => `data-wf="${p.id}|${w.id}|${x}"`;
+  return `<div class="wrow ${w.by ? 'bought' : ''}"><span class="wname">${esc(w.name)}</span>${buyerSelect(p, w)}
+   <input class="input price" type="number" min="0" step="0.01" placeholder="£ est." value="${w.price ?? ''}" ${f('price')}>
+   <span class="gbtns"><button class="soft tiny" data-tog="${k}">${open ? 'Less ▴' : 'More ▾'}</button><button class="del" title="Delete" data-del-wish="${p.id}|${w.id}">×</button></span></div>
+   ${w.by === 'US' ? `<div class="wextra">${w.added === true ? '✓ Added to Purchased &amp; Planned' : w.added === 'skip' ? `Dismissed · <button class="soft tiny" data-undo-us="${p.id}|${w.id}">Undo</button>`
+     : `<button class="primary tiny" data-add-us="${p.id}|${w.id}">＋ Add to Purchased &amp; Planned</button> <button class="soft tiny" data-skip-us="${p.id}|${w.id}">Already done – dismiss</button>`}</div>` : ''}
+   ${open ? `<div class="detail">
+     <div><label>ITEM NAME</label><input class="input" value="${esc(w.name)}" ${f('name')}></div>
+     <div><label>DETAILS / SPECS</label><textarea class="input" rows="2" ${f('details')}>${esc(w.details || '')}</textarea></div>
+     <div><label>WEB LINK ${w.link ? `· <a href="${esc(url(w.link))}" target="_blank" rel="noopener">Open ↗</a>` : ''}</label><input class="input" value="${esc(w.link || '')}" ${f('link')}></div></div>` : ''}`;
+}
+function wishPerson(p) {
+  const k = 'p' + p.id, open = isOpen(k, OPEN_BY_DEFAULT.includes(p.id)), list = [...p.wishes].sort((a, b) => !!b.by - !!a.by);  // bought float to top
+  return `<div class="wsec"><button class="whead" data-tog="${k}" data-def="${OPEN_BY_DEFAULT.includes(p.id) ? 1 : 0}"><b>${esc(p.name)}</b><small>${p.wishes.length} item${p.wishes.length === 1 ? '' : 's'} ${open ? '▴' : '▾'}</small></button>
+   ${open ? `<div class="wbody">${list.map(w => wishRow(p, w)).join('') || '<div class="empty">No wishes yet.</div>'}
+     <div class="addwish"><input class="input" id="nw-${p.id}" placeholder="Add a wish…" data-addwish-enter="${p.id}"><button class="primary" data-add-wish="${p.id}">＋ Add</button></div>
+     <div class="wtools"><button class="soft tiny" data-upload="${p.id}">⬆ Upload list (.txt / .csv)</button></div></div>` : ''}</div>`;
+}
+function renderWishes() {
+  const mine = data.people.filter(isFamily), wideOpen = isOpen('wide', true);
+  $('wishes').innerHTML = mine.map(wishPerson).join('') +
+   `<div class="wsec"><button class="whead" data-tog="wide" data-def="1"><b>Wider family</b><small>${wideOpen ? '▴' : '▾'}</small></button>
+    ${wideOpen ? `<div class="wbody">${FAMILIES.slice(1).map(f => {
+      const gk = 'gr' + f.name, gOpen = isOpen(gk, false);
+      return `<div class="wsec wgroup family-${f.color}"><button class="whead" data-tog="${gk}"><b>${esc(f.name)}</b><small>${gOpen ? '▴' : '▾'}</small></button>
+       ${gOpen ? `<div class="wbody">${data.people.filter(p => p.family === f.name).map(wishPerson).join('')}</div>` : ''}</div>`;
+    }).join('')}</div>` : ''}</div>`;
+}
+
+/* ===== 9. MASTER RENDER ===== */
+function render() {
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === UI.tab));
+  $('page-pp').hidden = UI.tab !== 'pp'; $('page-wl').hidden = UI.tab !== 'wl';
+  $('restoreBtn').hidden = !data.removed.length; renderStats(); renderPeople(); renderSidebarAndLists(); renderWishes();
+}
+
+/* ===== 10. EVENTS ===== */
+const askBudget = (label, cur) => { const v = prompt(`Set budget for ${label} (£)`, cur); return v !== null && v.trim() !== '' && Number.isFinite(Number(v)) && Number(v) >= 0 ? Number(v) : null };
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'), d = b?.dataset; if (!d) return;
+  if (d.tab) { UI.tab = d.tab; localStorage.setItem(LS_TAB, d.tab); return render() }
+  if (d.tog) { UI.open.set(d.tog, !isOpen(d.tog, d.def === '1')); return render() }
+  if (d.editPerson) { const p = person(d.editPerson), v = askBudget(p.name, p.budget); if (v !== null) { p.budget = v; save() } }
+  if (d.quickGift) { UI.tab = 'pp'; render(); $('giftPerson').value = d.quickGift; $('giftName').focus(); scrollTo({ top: 0, behavior: 'smooth' }) }
+  if (d.delPerson) { const p = person(d.delPerson);
+    if (!confirm(`⚠️ Remove the PERSON "${p.name}" from ${p.family}?\n\nThis takes out ${p.name} with all ${p.gifts.length} gift(s) and ${p.wishes.length} wish(es).\nTo remove just one gift, press the × beside that gift instead.`)) return;
+    if (!confirm(`FINAL WARNING: really remove ${p.name}?\n\n(You can bring them back with "↩ Restore person".)`)) return;
+    data.removed.push(p); data.people = data.people.filter(x => x !== p); save(); toast(p.name + ' removed') }
+  if (d.delGift) { const [pid, gid] = d.delGift.split('|'), p = person(pid), g = p.gifts.find(x => x.id === gid);
+    if (confirm(`Delete "${g.name}" for ${p.name}?`)) { p.gifts = p.gifts.filter(x => x !== g); save(); toast('Gift removed') } }
+  if (d.editFamily) { const g = data.groups.find(x => x.name === d.editFamily), v = askBudget(g.name + ' family', g.budget); if (v !== null) { g.budget = v; save() } }
+  if (d.addWish) addWish(d.addWish);
+  if (d.delWish) { const [pid, wid] = d.delWish.split('|'), p = person(pid), w = p.wishes.find(x => x.id === wid);
+    if (confirm(`⚠️ Delete "${w.name}" from ${p.name}'s wish list?\n\nThis can't be undone.`)) { p.wishes = p.wishes.filter(x => x !== w); save(); toast('Wish deleted') } }
+  if (d.skipUs || d.undoUs) { const [pid, wid] = (d.skipUs || d.undoUs).split('|'); person(pid).wishes.find(x => x.id === wid).added = d.skipUs ? 'skip' : false; save() }
+  if (d.sorted) { const p = person(d.sorted); p.sorted = !p.sorted; save() }
+  if (d.upload) { uploadFor = d.upload; $('wishFile').click() }
+  if (d.addUs) { const [pid, wid] = d.addUs.split('|'), p = person(pid), w = p.wishes.find(x => x.id === wid);
+    p.gifts.push(cleanGift({ name: w.name, cost: w.price, details: w.details, link: w.link })); w.added = true; save(); toast('Added to Purchased & Planned') }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset?.addwishEnter) addWish(e.target.dataset.addwishEnter) });
+
+document.addEventListener('change', e => {
+  const t = e.target, d = t.dataset;
+  if (d.gs) { const [pid, gid] = d.gs.split('|'); person(pid).gifts.find(g => g.id === gid).status = t.value; save(); toast('Status updated') }
+  if (d.gf) { const [pid, gid, f] = d.gf.split('|'); person(pid).gifts.find(g => g.id === gid)[f] = t.value; save(false) }
+  if (d.wf) { const [pid, wid, f] = d.wf.split('|'), w = person(pid).wishes.find(x => x.id === wid);
+    w[f] = f === 'price' ? (t.value === '' ? '' : Number(t.value)) : t.value;
+    save(f === 'by' || f === 'name') }                                  // text/price edits save quietly so focus isn't lost
+});
+
+function addWish(pid) {
+  const inp = $('nw-' + pid), name = inp.value.trim(); if (!name) return;
+  person(pid).wishes.push({ id: uid(), name, price: '', by: '', details: '', link: '' }); save(); toast('Wish added');
+}
+$('giftForm').addEventListener('submit', e => {
+  e.preventDefault();
+  person($('giftPerson').value).gifts.push(cleanGift({ name: $('giftName').value.trim(), cost: $('giftCost').value, status: $('giftStatus').value,
+    details: $('giftDetails').value, link: $('giftLink').value.trim(), tracking: $('giftTracking').value.trim() }));
+  e.target.reset(); save(); toast('Gift added');
+});
+$('giftStatus').innerHTML = options(STATUSES);
+$('addPersonBtn').onclick = () => {
+  const name = prompt('Person’s name'); if (!name?.trim()) return;
+  const budget = askBudget(name.trim(), 30); if (budget === null) return;
+  const pick = prompt('Which family group? Type a number:\n' + FAMILIES.map((f, i) => `${i + 1}. ${f.name}`).join('\n'), String(FAMILIES.length));
+  const fam = FAMILIES[Number(pick) - 1]; if (!fam) return;
+  data.people.push({ ...mkPerson(name.trim(), fam.name), id: uid(), budget }); normalize(); save();
+};
+$('restoreBtn').onclick = () => {
+  const list = data.removed, n = prompt('Restore which person? Type a number:\n' + list.map((p, i) => `${i + 1}. ${p.name} (${p.gifts.length} gifts, ${p.wishes.length} wishes)`).join('\n'), '1');
+  const p = list[Number(n) - 1]; if (!p) return;
+  data.removed = list.filter(x => x !== p); data.people.push(p); normalize(); save(); toast(p.name + ' restored');
+};
+
+/* Upload a wish list: one item per line, or comma-separated on a single line. Optional price after a comma/tab on a line ("Lego, 25"). */
+let uploadFor = null;
+function parseList(text) {
+  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const rows = lines.length > 1 ? lines : (lines[0] || '').split(',').map(x => x.trim()).filter(Boolean);
+  return rows.map(r => {
+    r = r.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '');
+    const m = lines.length > 1 && r.match(/^(.*?)[,\t]\s*£?(\d+(?:\.\d+)?)\s*$/);
+    return m ? { name: m[1].trim(), price: Number(m[2]) } : { name: r, price: '' };
+  }).filter(x => x.name);
+}
+$('wishFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f || !uploadFor) return;
+  const p = person(uploadFor), have = new Set(p.wishes.map(w => w.name.toLowerCase()));
+  const items = parseList(await f.text()).filter(x => !have.has(x.name.toLowerCase()));
+  if (!items.length) return alert('No new items found. Use one item per line, or items separated by commas.');
+  if (!confirm(`Add ${items.length} item(s) to ${p.name}'s wish list?\n\n` + items.slice(0, 8).map(x => '• ' + x.name).join('\n') + (items.length > 8 ? '\n…' : ''))) return;
+  items.forEach(x => p.wishes.push({ id: uid(), name: x.name, price: x.price, by: '', details: '', link: '' }));
+  save(); toast(items.length + ' items added');
+};
+$('saveBtn').onclick = async () => { await save(false); toast('Changes saved') };
+$('refreshBtn').onclick = async () => {
+  if (!confirm('Save and force everyone using the tracker to reload with the latest version?')) return;
+  data.refresh = bootRefresh = Date.now(); await save(false); toast('Refresh sent to everyone');
+};
+$('exportBtn').onclick = () => {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  a.download = 'christmas-gift-tracker-backup.json'; a.click(); URL.revokeObjectURL(a.href); toast('Backup downloaded');
+};
+$('importBtn').onclick = () => $('importFile').click();
+$('importFile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const n = JSON.parse(await f.text()); if (!Array.isArray(n.people)) throw 0; data = n; normalize(); save(); toast('Backup imported') }
+  catch { alert('That file is not a valid gift tracker backup.') }
+  e.target.value = '';
+};
+
+/* ===== 11. START ===== */
+try { data = JSON.parse(localStorage.getItem(LS_KEY)) } catch { data = null }
+data = data || { people: [], groups: [] };
+initializeSharedData();
+</script></body></html>

@@ -1,0 +1,9 @@
+{
+  "name": "christmas-gift-tracker",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Shared Christmas gift tracker deployed on Netlify",
+  "dependencies": {
+    "@netlify/blobs": "^10.5.0"
+  }
+}
